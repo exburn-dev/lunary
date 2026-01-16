@@ -19,61 +19,50 @@ public class PlaneParticle extends Particle {
         super(world, x, y, z);
         this.alpha = 1;
         this.scale = 1F;
-        this.maxAge = 1000;
+        this.maxAge = 100;
 
         setSpriteForAge(spriteProvider);
     }
 
     @Override
     public void buildGeometry(VertexConsumer vertexConsumer, Camera camera, float tickDelta) {
-        Vec3d camPos = camera.getPos();
+        Quaternionf quaternionf = new Quaternionf();
 
-        float x = (float)(MathHelper.lerp(tickDelta, prevPosX, this.x) - camPos.x);
-        float y = (float)(MathHelper.lerp(tickDelta, prevPosY, this.y) - camPos.y);
-        float z = (float)(MathHelper.lerp(tickDelta, prevPosZ, this.z) - camPos.z);
+        float yaw = 0;
+        float pitch = 90;
+        float roll = 0;
 
-        float size = this.getSize(tickDelta);
+        quaternionf.rotateX((float) Math.toRadians(yaw));
+        quaternionf.rotateY((float) Math.toRadians(pitch));
+        quaternionf.rotateZ((float) Math.toRadians(roll));
 
-        Quaternionf rotation = camera.getRotation();
+        Vec3d vec3d = camera.getPos();
+        float x = (float)(MathHelper.lerp((double)tickDelta, this.prevPosX, this.x) - vec3d.getX());
+        float y = (float)(MathHelper.lerp((double)tickDelta, this.prevPosY, this.y) - vec3d.getY());
+        float z = (float)(MathHelper.lerp((double)tickDelta, this.prevPosZ, this.z) - vec3d.getZ());
 
-        Vector3f[] corners = new Vector3f[] {
-                new Vector3f(-1, -1, 0),
-                new Vector3f(-1,  1, 0),
-                new Vector3f( 1,  1, 0),
-                new Vector3f( 1, -1, 0)
-        };
+        float j = this.getSize(tickDelta);
+        float k = this.getMinU();
+        float l = this.getMaxU();
+        float m = this.getMinV();
+        float n = this.getMaxV();
+        int o = this.getBrightness(tickDelta);
 
-        float u0 = getMinU();
-        float u1 = getMaxU();
-        float v0 = getMinV();
-        float v1 = getMaxV();
+        this.addVertex(vertexConsumer, quaternionf, x, y, z, 1.0F, -1.0F, j, l, n, o);
+        this.addVertex(vertexConsumer, quaternionf, x, y, z, 1.0F, 1.0F, j, l, m, o);
+        this.addVertex(vertexConsumer, quaternionf, x, y, z, -1.0F, 1.0F, j, k, m, o);
+        this.addVertex(vertexConsumer, quaternionf, x, y, z, -1.0F, -1.0F, j, k, n, o);
 
-        int light = getBrightness(tickDelta);
-
-        addVertex(vertexConsumer, rotation, corners[0], x, y, z, size, u1, v1, light);
-        addVertex(vertexConsumer, rotation, corners[1], x, y, z, size, u1, v0, light);
-        addVertex(vertexConsumer, rotation, corners[2], x, y, z, size, u0, v0, light);
-        addVertex(vertexConsumer, rotation, corners[3], x, y, z, size, u0, v1, light);
+        quaternionf.rotateY((float) Math.toRadians(180));
+        this.addVertex(vertexConsumer, quaternionf, x, y, z, 1.0F, -1.0F, j, l, n, o);
+        this.addVertex(vertexConsumer, quaternionf, x, y, z, 1.0F, 1.0F, j, l, m, o);
+        this.addVertex(vertexConsumer, quaternionf, x, y, z, -1.0F, 1.0F, j, k, m, o);
+        this.addVertex(vertexConsumer, quaternionf, x, y, z, -1.0F, -1.0F, j, k, n, o);
     }
 
-    private void addVertex(
-            VertexConsumer vc,
-            Quaternionf rotation,
-            Vector3f corner,
-            float x, float y, float z,
-            float size,
-            float u, float v,
-            int light
-    ) {
-        Vector3f pos = new Vector3f(corner)
-                .rotate(rotation)
-                .mul(size)
-                .add(x, y, z);
-
-        vc.vertex(pos.x(), pos.y(), pos.z())
-                .texture(u, v)
-                .color(red, green, blue, alpha)
-                .light(light);
+    private void addVertex(VertexConsumer vertexConsumer, Quaternionf quaternionf, float f, float g, float h, float i, float j, float k, float l, float m, int n) {
+        Vector3f vector3f = (new Vector3f(i, j, 0.0F)).rotate(quaternionf).mul(k).add(f, g, h);
+        vertexConsumer.vertex(vector3f.x(), vector3f.y(), vector3f.z()).texture(l, m).color(this.red, this.green, this.blue, this.alpha).light(n);
     }
 
     @Override
